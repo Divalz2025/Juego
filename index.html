@@ -4,42 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prueba WebAR - MindAR</title>
-    <!-- Cargamos A-Frame (motor 3D) y la librería de MindAR -->
-    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.1.4/dist/mindar-image-aframe.prod.js"></script>
+    
+    <!-- Librerías actualizadas para máxima compatibilidad móvil -->
+    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
     
     <style>
         body {
             margin: 0;
             overflow: hidden;
         }
-        /* Botón simple para indicar que está cargando */
+        /* Pantalla de carga estética */
         #loading-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.7);
-            color: white;
+            background: #111111;
+            color: #ffffff;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
-            font-family: sans-serif;
+            font-family: system-ui, -apple-system, sans-serif;
             z-index: 9999;
-            pointer-events: none;
             transition: opacity 0.5s ease;
+        }
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #007bff;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
 
-    <!-- Pantalla de carga -->
-    <div id="loading-overlay">Preparando cámara y RA...</div>
+    <!-- Pantalla de carga con indicador visual -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div>Preparando cámara y RA...</div>
+    </div>
 
-    <!-- Escena de A-Frame configurada con MindAR -->
-    <!-- Usamos un archivo .mind público de ejemplo (una tarjeta de banda) -->
-    <a-scene mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.1.4/examples/image-tracking/assets/card-example/card.mind;" 
+    <!-- Escena de A-Frame configurada con MindAR (Versión estable) -->
+    <a-scene mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind; autoStart: true; uiLoading: no; uiError: yes; uiScanning: yes;" 
              color-space="sRGB" 
              renderer="colorManagement: true, physicallyCorrectLights" 
              vr-mode-ui="enabled: false" 
@@ -47,12 +63,12 @@
              
         <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-        <!-- Definimos el objetivo (índice 0 en el archivo .mind) -->
+        <!-- Cuando detecte el marcador (índice 0) -->
         <a-entity mindar-image-target="targetIndex: 0">
-            <!-- Colocamos un cubo azul animado en 3D sobre el marcador -->
+            <!-- Cubo azul animado en 3D -->
             <a-box position="0 0 0.1" 
                    scale="0.3 0.3 0.3" 
-                   material="color: #007bff; opacity: 0.9;"
+                   material="color: #007bff; opacity: 0.9; roughness: 0.2; metalness: 0.5;"
                    animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
             </a-box>
         </a-entity>
@@ -60,12 +76,23 @@
     </a-scene>
 
     <script>
-        // Ocultar la pantalla de carga cuando la escena esté lista
+        // Ocultar la pantalla de carga cuando la cámara de MindAR esté lista y activa
         const sceneEl = document.querySelector('a-scene');
         sceneEl.addEventListener("arReady", () => {
             const overlay = document.getElementById('loading-overlay');
-            overlay.style.opacity = '0';
-            setTimeout(() => overlay.remove(), 500);
+            if (overlay) {
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.remove(), 500);
+            }
+        });
+
+        // Manejo de errores por si el usuario deniega la cámara
+        sceneEl.addEventListener("arError", (event) => {
+            console.error("Error de inicialización de AR: ", event);
+            const overlayText = document.querySelector('#loading-overlay div:last-child');
+            if (overlayText) {
+                overlayText.innerHTML = "⚠️ Por favor, permite el acceso a la cámara y recarga la página.";
+            }
         });
     </script>
 </body>
