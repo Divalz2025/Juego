@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba WebAR - MindAR</title>
+    <!-- Cargamos A-Frame (motor 3D) y la librería de MindAR -->
+    <script src="https://aframe.io/releases/1.2.0/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.1.4/dist/mindar-image-aframe.prod.js"></script>
+    
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+        /* Botón simple para indicar que está cargando */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: sans-serif;
+            z-index: 9999;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pantalla de carga -->
+    <div id="loading-overlay">Preparando cámara y RA...</div>
+
+    <!-- Escena de A-Frame configurada con MindAR -->
+    <!-- Usamos un archivo .mind público de ejemplo (una tarjeta de banda) -->
+    <a-scene mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.1.4/examples/image-tracking/assets/card-example/card.mind;" 
+             color-space="sRGB" 
+             renderer="colorManagement: true, physicallyCorrectLights" 
+             vr-mode-ui="enabled: false" 
+             device-orientation-permission-ui="enabled: false">
+             
+        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+        <!-- Definimos el objetivo (índice 0 en el archivo .mind) -->
+        <a-entity mindar-image-target="targetIndex: 0">
+            <!-- Colocamos un cubo azul animado en 3D sobre el marcador -->
+            <a-box position="0 0 0.1" 
+                   scale="0.3 0.3 0.3" 
+                   material="color: #007bff; opacity: 0.9;"
+                   animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
+            </a-box>
+        </a-entity>
+        
+    </a-scene>
+
+    <script>
+        // Ocultar la pantalla de carga cuando la escena esté lista
+        const sceneEl = document.querySelector('a-scene');
+        sceneEl.addEventListener("arReady", () => {
+            const overlay = document.getElementById('loading-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.remove(), 500);
+        });
+    </script>
+</body>
+</html>
