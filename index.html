@@ -460,42 +460,6 @@
             font-size: 0.92rem;
             font-weight: 700;
         }
-
-        .modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            z-index: 100;
-        }
-
-        .modal.active { display: flex; }
-
-        .modal-content {
-            background: var(--gd-card);
-            border: 4px solid #000;
-            outline: 3px solid var(--gd-yellow);
-            border-radius: 12px;
-            padding: 20px;
-            max-width: 420px;
-            width: 100%;
-        }
-
-        .modal-content h3 {
-            color: var(--gd-yellow);
-            margin-bottom: 10px;
-            text-transform: uppercase;
-        }
-
-        .modal-content p {
-            font-size: 0.9rem;
-            color: #cbd5e1;
-            margin-bottom: 15px;
-            line-height: 1.4;
-        }
     </style>
 </head>
 <body>
@@ -511,7 +475,6 @@
     <div class="hud-controls">
         <div class="timer-box" id="timerDisplay">00:00.0</div>
         <button class="icon-btn" onclick="initGame()" title="Reiniciar">🔄</button>
-        <button class="icon-btn" onclick="openTokenModal()" title="Token GitHub">⚙️</button>
     </div>
 </header>
 
@@ -589,26 +552,12 @@
     </section>
 </div>
 
-<div class="modal" id="tokenModal">
-    <div class="modal-content">
-        <h3>🔑 Token de GitHub (Solo Admin)</h3>
-        <p>Si configuras un token aquí, guardará directo en <b>Divalz2025/Juego/Resultados.csv</b>. Para que otros jugadores guarden sin token, conecta <code>SAVE_ENDPOINT_URL</code> en el código.</p>
-        <input type="password" id="githubTokenInput" class="text-input" style="margin-bottom: 15px;" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
-        <div style="display: flex; gap: 10px;">
-            <button class="btn btn-dark" onclick="closeTokenModal()">Cerrar</button>
-            <button class="btn btn-cyan" onclick="saveToken()">Guardar</button>
-        </div>
-    </div>
-</div>
-
 <script>
     const GITHUB_OWNER = 'Divalz2025';
     const GITHUB_REPO = 'Juego';
     const CSV_FILE_PATH = 'Resultados.csv';
-
-    // Opcional: coloca aquí la URL de tu Google Apps Script o Cloudflare Worker
-    // para que cualquier jugador pueda guardar en Resultados.csv sin tener token.
-    const SAVE_ENDPOINT_URL = '';
+    const GITHUB_TOKEN = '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';
+    const CSV_HEADER = "Nombre,Aciertos,Tiempo_Segundos,Tiempo_Formato,Fecha";
 
     let flatOperations = [];
     let currentIndex = 0;
@@ -621,7 +570,7 @@
     let elapsedSeconds = 0;
     let isTimerRunning = false;
     let isGameFinished = false;
-    let currentCSVContent = "Nombre,Aciertos,Tiempo_Segundos,Tiempo_Formato,Fecha\n";
+    let currentCSVContent = CSV_HEADER + "\n";
 
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
@@ -907,11 +856,56 @@
         else if (e.key === 'Enter') submitCurrentAnswer();
     });
 
+    function decodeBase64UTF8(base64Str) {
+        const clean = base64Str.replace(/\n/g, '');
+        const binaryStr = atob(clean);
+        const bytes = new Uint8Array(binaryStr.length);
+        for (let i = 0; i < binaryStr.length; i++) {
+            bytes[i] = binaryStr.charCodeAt(i);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function encodeBase64UTF8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binaryStr = '';
+        for (let i = 0; i < bytes.length; i++) {
+            binaryStr += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binaryStr);
+    }
+
+    function parseCSVRecords(csvText) {
+        const lines = csvText.trim().split(/\r?\n/).filter(l => l.trim() !== '');
+        const startIdx = (lines.length > 0 && lines[0].startsWith('Nombre,')) ? 1 : 0;
+        const records = [];
+
+        for (let i = startIdx; i < lines.length; i++) {
+            const cols = lines[i].split(',');
+            if (cols.length >= 5) {
+                records.push({
+                    nombre: cols[0].trim(),
+                    aciertos: parseInt(cols[1], 10) || 0,
+                    segundos: parseFloat(cols[2]) || 9999,
+                    tiempoFmt: cols[3].trim(),
+                    fecha: cols[4].trim()
+                });
+            }
+        }
+        return records;
+    }
+
     async function loadResultsFromGitHub() {
         const tbody = document.getElementById('leaderboardBody');
         try {
             const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${CSV_FILE_PATH}`;
-            const response = await fetch(apiUrl, { cache: 'no-store' });
+            const response = await fetch(apiUrl, {
+                headers: {
+                    'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                    'Accept': 'application/vnd.github+json'
+                },
+                cache: 'no-store'
+            });
 
             if (!response.ok) {
                 if (response.status === 404) {
@@ -922,7 +916,7 @@
             }
 
             const fileData = await response.json();
-            const decodedCSV = decodeURIComponent(escape(atob(fileData.content)));
+            const decodedCSV = decodeBase64UTF8(fileData.content);
             currentCSVContent = decodedCSV;
             renderLeaderboard(decodedCSV);
         } catch (error) {
@@ -932,28 +926,13 @@
 
     function renderLeaderboard(csvText) {
         const tbody = document.getElementById('leaderboardBody');
-        const lines = csvText.trim().split('\n');
+        const records = parseCSVRecords(csvText);
 
-        if (lines.length <= 1) {
+        if (records.length === 0) {
             tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Sin registros todavía.</td></tr>';
             return;
         }
 
-        const records = [];
-        for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(',');
-            if (cols.length >= 5) {
-                records.push({
-                    nombre: cols[0],
-                    aciertos: parseInt(cols[1], 10) || 0,
-                    segundos: parseFloat(cols[2]) || 9999,
-                    tiempoFmt: cols[3],
-                    fecha: cols[4]
-                });
-            }
-        }
-
-        // Ordenar estrictamente por menor tiempo para que quien mejore el tiempo suba arriba
         records.sort((a, b) => a.segundos - b.segundos);
 
         tbody.innerHTML = records.map((r, index) => `
@@ -967,10 +946,27 @@
         `).join('');
     }
 
+    // Agrega la nueva fila y reordena todo el CSV por menor tiempo (desplazando las posiciones)
+    function buildSortedCSVWithNewRow(existingCSV, newRowObj) {
+        const records = parseCSVRecords(existingCSV);
+
+        records.push({
+            nombre: newRowObj.nombre,
+            aciertos: newRowObj.aciertos,
+            segundos: newRowObj.tiempo_segundos,
+            tiempoFmt: newRowObj.tiempo_formato,
+            fecha: newRowObj.fecha
+        });
+
+        records.sort((a, b) => a.segundos - b.segundos);
+
+        const rows = records.map(r => `${r.nombre},${r.aciertos},${r.segundos},${r.tiempoFmt},${r.fecha}`);
+        return CSV_HEADER + '\n' + rows.join('\n') + '\n';
+    }
+
     async function saveResultToGitHub() {
         const nameInput = document.getElementById('playerName').value.trim().replace(/,/g, '');
         const statusEl = document.getElementById('saveStatus');
-        const token = localStorage.getItem('gh_token_divalz');
 
         if (!nameInput) {
             statusEl.style.color = 'var(--gd-red)';
@@ -991,50 +987,29 @@
         btnSave.disabled = true;
 
         try {
-            if (SAVE_ENDPOINT_URL) {
-                statusEl.style.color = 'var(--gd-cyan)';
-                statusEl.textContent = '⏳ Guardando en la tabla...';
-                const res = await fetch(SAVE_ENDPOINT_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payloadRow)
-                });
-                if (!res.ok) throw new Error('Error en el servidor de guardado');
-                playGDSound('orb');
-                statusEl.style.color = 'var(--gd-green)';
-                statusEl.textContent = '✅ ¡Tiempo guardado en Resultados.csv!';
-                await loadResultsFromGitHub();
-                return;
-            }
-
-            if (!token) {
-                statusEl.style.color = 'var(--gd-yellow)';
-                statusEl.textContent = '⚠️ Para que cualquiera guarde sin token, conecta SAVE_ENDPOINT_URL. También puedes descargar tu CSV.';
-                return;
-            }
-
             statusEl.style.color = 'var(--gd-cyan)';
-            statusEl.textContent = '⏳ Guardando en GitHub...';
+            statusEl.textContent = '⏳ Guardando y ordenando Resultados.csv...';
 
             const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${CSV_FILE_PATH}`;
             let sha = null;
-            let existingText = "Nombre,Aciertos,Tiempo_Segundos,Tiempo_Formato,Fecha\n";
+            let existingText = CSV_HEADER + '\n';
 
             const getRes = await fetch(apiUrl, {
-                headers: { 'Authorization': `token ${token}` },
+                headers: {
+                    'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                    'Accept': 'application/vnd.github+json'
+                },
                 cache: 'no-store'
             });
 
             if (getRes.ok) {
                 const fileJson = await getRes.json();
                 sha = fileJson.sha;
-                existingText = decodeURIComponent(escape(atob(fileJson.content)));
-                if (!existingText.endsWith('\n')) existingText += '\n';
+                existingText = decodeBase64UTF8(fileJson.content);
             }
 
-            const newRow = `${payloadRow.nombre},${payloadRow.aciertos},${payloadRow.tiempo_segundos},${payloadRow.tiempo_formato},${payloadRow.fecha}\n`;
-            const updatedCSV = existingText + newRow;
-            const encodedContent = btoa(unescape(encodeURIComponent(updatedCSV)));
+            const updatedCSV = buildSortedCSVWithNewRow(existingText, payloadRow);
+            const encodedContent = encodeBase64UTF8(updatedCSV);
 
             const putBody = {
                 message: `GD Math Dash: ${payloadRow.nombre} (${payloadRow.tiempo_formato})`,
@@ -1045,7 +1020,8 @@
             const putRes = await fetch(apiUrl, {
                 method: 'PUT',
                 headers: {
-                    'Authorization': `token ${token}`,
+                    'Authorization': `Bearer ${GITHUB_TOKEN}`,
+                    'Accept': 'application/vnd.github+json',
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(putBody)
@@ -1053,12 +1029,12 @@
 
             if (!putRes.ok) {
                 const errData = await putRes.json();
-                throw new Error(errData.message || 'Error al guardar');
+                throw new Error(errData.message || 'Error al guardar en GitHub');
             }
 
             playGDSound('orb');
             statusEl.style.color = 'var(--gd-green)';
-            statusEl.textContent = '✅ ¡Récord guardado en Resultados.csv!';
+            statusEl.textContent = '✅ ¡Récord guardado y ranking actualizado!';
             currentCSVContent = updatedCSV;
             renderLeaderboard(updatedCSV);
 
@@ -1074,31 +1050,19 @@
     function downloadCSVFallback() {
         const nameInput = document.getElementById('playerName').value.trim().replace(/,/g, '') || 'Player1';
         const nowStr = new Date().toLocaleDateString('es-VE');
-        let text = currentCSVContent;
-        if (!text.endsWith('\n')) text += '\n';
-        text += `${nameInput},${totalCorrect},${elapsedSeconds.toFixed(1)},${formatTime(elapsedSeconds)},${nowStr}\n`;
+        const updatedCSV = buildSortedCSVWithNewRow(currentCSVContent, {
+            nombre: nameInput,
+            aciertos: totalCorrect,
+            tiempo_segundos: parseFloat(elapsedSeconds.toFixed(1)),
+            tiempo_formato: formatTime(elapsedSeconds),
+            fecha: nowStr
+        });
 
-        const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob([updatedCSV], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = 'Resultados.csv';
         link.click();
-    }
-
-    function openTokenModal() {
-        document.getElementById('githubTokenInput').value = localStorage.getItem('gh_token_divalz') || '';
-        document.getElementById('tokenModal').classList.add('active');
-    }
-
-    function closeTokenModal() {
-        document.getElementById('tokenModal').classList.remove('active');
-    }
-
-    function saveToken() {
-        const val = document.getElementById('githubTokenInput').value.trim();
-        if (val) localStorage.setItem('gh_token_divalz', val);
-        else localStorage.removeItem('gh_token_divalz');
-        closeTokenModal();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
