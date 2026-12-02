@@ -2,98 +2,1109 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prueba WebAR - MindAR</title>
-    
-    <!-- Librerías actualizadas para máxima compatibilidad móvil -->
-    <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GD Math Dash - Ranking por Tiempo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
     <style>
-        body {
-            margin: 0;
-            overflow: hidden;
+        :root {
+            --gd-bg-dark: #070b19;
+            --gd-card: #121c3d;
+            --gd-cyan: #00f3ff;
+            --gd-green: #39ff14;
+            --gd-yellow: #ffe600;
+            --gd-pink: #ff007f;
+            --gd-red: #ff1e42;
+            --text-light: #ffffff;
         }
-        /* Pantalla de carga estética */
-        #loading-overlay {
-            position: fixed;
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Chakra Petch', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--gd-bg-dark);
+            background-image:
+                linear-gradient(to right, rgba(0, 243, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 243, 255, 0.08) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--text-light);
+            min-height: 100vh;
+            padding-bottom: 36px;
+        }
+
+        .gd-hud {
+            position: sticky;
             top: 0;
-            left: 0;
+            z-index: 50;
+            background: rgba(7, 11, 25, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 4px solid var(--gd-cyan);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 20px rgba(0, 243, 255, 0.25);
+        }
+
+        .gd-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .gd-cube {
+            width: 34px;
+            height: 34px;
+            background: var(--gd-yellow);
+            border: 3px solid #000;
+            box-shadow: inset 0 0 0 3px var(--gd-cyan), 0 0 10px var(--gd-yellow);
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .gd-cube::before, .gd-cube::after {
+            content: '';
+            position: absolute;
+            background: #000;
+            width: 6px;
+            height: 6px;
+            top: 7px;
+        }
+        .gd-cube::before { left: 5px; }
+        .gd-cube::after { right: 5px; }
+
+        .gd-cube-mouth {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            right: 5px;
+            height: 5px;
+            background: #000;
+        }
+
+        .gd-title h1 {
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            color: var(--gd-cyan);
+            text-shadow: 2px 2px 0 #000;
+            line-height: 1.1;
+        }
+
+        .gd-title span {
+            font-size: 0.75rem;
+            color: var(--gd-green);
+            font-weight: 700;
+        }
+
+        .hud-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timer-box {
+            background: #000;
+            color: var(--gd-yellow);
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 6px 10px;
+            border: 3px solid var(--gd-yellow);
+            border-radius: 6px;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        .icon-btn {
+            background: var(--gd-card);
+            color: #fff;
+            border: 3px solid var(--gd-cyan);
+            border-radius: 6px;
+            width: 40px;
+            height: 40px;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        .icon-btn:active { transform: translate(2px, 2px); }
+
+        .container {
             width: 100%;
+            max-width: 520px;
+            margin: 0 auto;
+            padding: 14px;
+        }
+
+        .progress-wrap {
+            background: #000;
+            border: 3px solid var(--gd-cyan);
+            border-radius: 8px;
+            height: 16px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .progress-fill {
             height: 100%;
-            background: #111111;
-            color: #ffffff;
+            width: 0%;
+            background: linear-gradient(90deg, var(--gd-cyan), var(--gd-green));
+            transition: width 0.25s ease;
+        }
+
+        .single-card {
+            background: var(--gd-card);
+            border: 4px solid #000;
+            outline: 2px solid var(--gd-cyan);
+            border-radius: 14px;
+            padding: 20px 16px;
+            box-shadow: 0 7px 0 #000;
+            margin-bottom: 20px;
+            text-align: center;
+            transition: all 0.15s ease;
+        }
+
+        .single-card.correct {
+            outline-color: var(--gd-green);
+            box-shadow: 0 0 22px rgba(57, 255, 20, 0.35), 0 7px 0 #000;
+        }
+
+        .single-card.incorrect {
+            outline-color: var(--gd-red);
+            background: #2b0a14;
+            box-shadow: 0 0 25px rgba(255, 30, 66, 0.6), 0 7px 0 #000;
+            animation: gdCrashShake 0.35s ease;
+        }
+
+        @keyframes gdCrashShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-7px); }
+            80% { transform: translateX(7px); }
+        }
+
+        .stage-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            gap: 8px;
+        }
+
+        .stage-tag {
+            background: #000;
+            color: var(--gd-yellow);
+            border: 2px solid var(--gd-yellow);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .counter-tag {
+            background: #000;
+            color: var(--gd-cyan);
+            border: 2px solid var(--gd-cyan);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .equation-box {
+            font-size: 2.6rem;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 3px 3px 0 #000;
+            margin: 10px 0 14px;
+            letter-spacing: 2px;
+        }
+
+        .answer-display {
+            min-height: 58px;
+            background: #000;
+            border: 3px solid var(--gd-cyan);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gd-yellow);
+            margin-bottom: 12px;
+            padding: 6px 12px;
+        }
+
+        .single-card.correct .answer-display {
+            border-color: var(--gd-green);
+            color: var(--gd-green);
+        }
+
+        .single-card.incorrect .answer-display {
+            border-color: var(--gd-red);
+            color: #ff7a90;
+        }
+
+        .feedback-banner {
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .error-pill {
+            display: none;
+            background: var(--gd-red);
+            color: #fff;
+            border: 3px solid #000;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            box-shadow: 0 3px 0 #000;
+            animation: popBadge 0.18s ease;
+        }
+
+        .single-card.incorrect .error-pill { display: inline-block; }
+
+        .ok-pill {
+            display: none;
+            background: var(--gd-green);
+            color: #000;
+            border: 3px solid #000;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .single-card.correct .ok-pill { display: inline-block; }
+
+        @keyframes popBadge {
+            from { transform: scale(0.6); }
+            to { transform: scale(1); }
+        }
+
+        .numpad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .key-btn {
+            height: 54px;
+            background: #1a2857;
+            color: #fff;
+            border: 3px solid #000;
+            outline: 2px solid rgba(0, 243, 255, 0.45);
+            border-radius: 10px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #000;
+            transition: transform 0.06s;
+        }
+
+        .key-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #000;
+            background: var(--gd-cyan);
+            color: #000;
+        }
+
+        .key-clear {
+            background: #4a1525;
+            outline-color: var(--gd-red);
+            font-size: 1.15rem;
+        }
+
+        .key-enter {
+            background: linear-gradient(180deg, #52ff2e 0%, #22b305 100%);
+            color: #000;
+            outline-color: var(--gd-green);
+            font-size: 1.15rem;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 4px solid #000;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #000;
+        }
+
+        .btn-cyan {
+            background: linear-gradient(180deg, #33f6ff 0%, #00a8b3 100%);
+            color: #000;
+            outline: 2px solid var(--gd-cyan);
+        }
+
+        .btn-dark {
+            background: #1e293b;
+            color: #fff;
+            outline: 2px solid #475569;
+        }
+
+        .results-panel {
+            background: var(--gd-card);
+            border: 4px solid #000;
+            outline: 2px solid var(--gd-pink);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 6px 0 #000;
+        }
+
+        .score-summary {
+            display: none;
+            background: #070b19;
+            border: 3px solid var(--gd-yellow);
+            border-radius: 10px;
+            padding: 18px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .score-summary.active {
+            display: block;
+            animation: popBadge 0.3s ease;
+        }
+
+        .score-summary h2 {
+            color: var(--gd-green);
+            font-size: 1.45rem;
+            text-transform: uppercase;
+        }
+
+        .save-form {
             display: flex;
             flex-direction: column;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .text-input {
+            width: 100%;
+            padding: 13px;
+            background: #000;
+            color: #fff;
+            border: 3px solid var(--gd-cyan);
+            border-radius: 8px;
+            font-size: 1.05rem;
+            text-align: center;
+            user-select: text;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .table-header h3 {
+            font-size: 1.05rem;
+            color: var(--gd-cyan);
+            text-transform: uppercase;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 10px 6px;
+            text-align: left;
+            border-bottom: 2px solid rgba(0, 243, 255, 0.2);
+        }
+
+        th {
+            background: #000;
+            color: var(--gd-yellow);
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        .status-msg {
+            margin-top: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
             justify-content: center;
             align-items: center;
-            font-family: system-ui, -apple-system, sans-serif;
-            z-index: 9999;
-            transition: opacity 0.5s ease;
+            padding: 20px;
+            z-index: 100;
         }
-        .spinner {
-            border: 4px solid rgba(255, 255, 255, 0.1);
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            border-left-color: #007bff;
-            animation: spin 1s linear infinite;
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--gd-card);
+            border: 4px solid #000;
+            outline: 3px solid var(--gd-yellow);
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 420px;
+            width: 100%;
+        }
+
+        .modal-content h3 {
+            color: var(--gd-yellow);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .modal-content p {
+            font-size: 0.9rem;
+            color: #cbd5e1;
             margin-bottom: 15px;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
+            line-height: 1.4;
         }
     </style>
 </head>
 <body>
 
-    <!-- Pantalla de carga con indicador visual -->
-    <div id="loading-overlay">
-        <div class="spinner"></div>
-        <div>Preparando cámara y RA...</div>
+<header class="gd-hud">
+    <div class="gd-brand">
+        <div class="gd-cube"><div class="gd-cube-mouth"></div></div>
+        <div class="gd-title">
+            <h1>Math Dash</h1>
+            <span id="liveScore">ACIERTOS: 0</span>
+        </div>
+    </div>
+    <div class="hud-controls">
+        <div class="timer-box" id="timerDisplay">00:00.0</div>
+        <button class="icon-btn" onclick="initGame()" title="Reiniciar">🔄</button>
+        <button class="icon-btn" onclick="openTokenModal()" title="Token GitHub">⚙️</button>
+    </div>
+</header>
+
+<div class="container">
+    <div class="progress-wrap">
+        <div class="progress-fill" id="progressFill"></div>
     </div>
 
-    <!-- Escena de A-Frame configurada con MindAR (Versión estable) -->
-    <a-scene mindar-image="imageTargetSrc: https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind; autoStart: true; uiLoading: no; uiError: yes; uiScanning: yes;" 
-             color-space="sRGB" 
-             renderer="colorManagement: true, physicallyCorrectLights" 
-             vr-mode-ui="enabled: false" 
-             device-orientation-permission-ui="enabled: false">
-             
-        <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <main class="single-card" id="singleCard">
+        <div class="stage-meta">
+            <span class="stage-tag" id="stageLabel">STAGE 1: SUMA</span>
+            <span class="counter-tag" id="opCounter">1 / 40</span>
+        </div>
 
-        <!-- Cuando detecte el marcador (índice 0) -->
-        <a-entity mindar-image-target="targetIndex: 0">
-            <!-- Cubo azul animado en 3D -->
-            <a-box position="0 0 0.1" 
-                   scale="0.3 0.3 0.3" 
-                   material="color: #007bff; opacity: 0.9; roughness: 0.2; metalness: 0.5;"
-                   animation="property: rotation; to: 0 360 0; dur: 5000; easing: linear; loop: true">
-            </a-box>
-        </a-entity>
-        
-    </a-scene>
+        <div class="equation-box" id="equationText">0 + 0 = ?</div>
 
-    <script>
-        // Ocultar la pantalla de carga cuando la cámara de MindAR esté lista y activa
-        const sceneEl = document.querySelector('a-scene');
-        sceneEl.addEventListener("arReady", () => {
-            const overlay = document.getElementById('loading-overlay');
-            if (overlay) {
-                overlay.style.opacity = '0';
-                setTimeout(() => overlay.remove(), 500);
-            }
+        <div class="answer-display" id="answerDisplay">_</div>
+
+        <div class="feedback-banner">
+            <span class="error-pill" id="errorPill">ERROR</span>
+            <span class="ok-pill" id="okPill">¡BIEN!</span>
+        </div>
+
+        <div class="numpad" id="numpad">
+            <button class="key-btn" onclick="pressDigit('1')">1</button>
+            <button class="key-btn" onclick="pressDigit('2')">2</button>
+            <button class="key-btn" onclick="pressDigit('3')">3</button>
+            <button class="key-btn" onclick="pressDigit('4')">4</button>
+            <button class="key-btn" onclick="pressDigit('5')">5</button>
+            <button class="key-btn" onclick="pressDigit('6')">6</button>
+            <button class="key-btn" onclick="pressDigit('7')">7</button>
+            <button class="key-btn" onclick="pressDigit('8')">8</button>
+            <button class="key-btn" onclick="pressDigit('9')">9</button>
+            <button class="key-btn key-clear" onclick="clearDigit()">⌫</button>
+            <button class="key-btn" onclick="pressDigit('0')">0</button>
+            <button class="key-btn key-enter" onclick="submitCurrentAnswer()">OK ▶</button>
+        </div>
+    </main>
+
+    <section class="results-panel" id="resultsPanel">
+        <div class="score-summary" id="scoreSummary">
+            <h2 id="finalScoreText">LEVEL COMPLETE! 0 / 40</h2>
+            <p id="finalTimeText" style="color: var(--gd-yellow); font-size: 1.15rem; margin-top: 6px;"></p>
+
+            <div class="save-form">
+                <input type="text" id="playerName" class="text-input" placeholder="ESCRIBE TU NOMBRE..." maxlength="22">
+                <button class="btn btn-cyan" id="btnSaveGithub" onclick="saveResultToGitHub()">☁️ GUARDAR EN TABLA</button>
+                <button class="btn btn-dark" onclick="downloadCSVFallback()">📥 DESCARGAR CSV</button>
+                <button class="btn btn-dark" onclick="initGame()">🔁 JUGAR DE NUEVO</button>
+            </div>
+            <div class="status-msg" id="saveStatus"></div>
+        </div>
+
+        <div class="table-header">
+            <h3>🏆 RANKING POR TIEMPO (Resultados.csv)</h3>
+            <button class="icon-btn" onclick="loadResultsFromGitHub()" style="width: 36px; height: 36px; font-size: 1rem;">↻</button>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nombre</th>
+                        <th>Tiempo</th>
+                        <th>Pts</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboardBody">
+                    <tr><td colspan="5" style="text-align:center;">Cargando datos de Divalz2025/Juego...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="modal" id="tokenModal">
+    <div class="modal-content">
+        <h3>🔑 Token de GitHub (Solo Admin)</h3>
+        <p>Si configuras un token aquí, guardará directo en <b>Divalz2025/Juego/Resultados.csv</b>. Para que otros jugadores guarden sin token, conecta <code>SAVE_ENDPOINT_URL</code> en el código.</p>
+        <input type="password" id="githubTokenInput" class="text-input" style="margin-bottom: 15px;" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx">
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-dark" onclick="closeTokenModal()">Cerrar</button>
+            <button class="btn btn-cyan" onclick="saveToken()">Guardar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GITHUB_OWNER = 'Divalz2025';
+    const GITHUB_REPO = 'Juego';
+    const CSV_FILE_PATH = 'Resultados.csv';
+
+    // Opcional: coloca aquí la URL de tu Google Apps Script o Cloudflare Worker
+    // para que cualquier jugador pueda guardar en Resultados.csv sin tener token.
+    const SAVE_ENDPOINT_URL = '';
+
+    let flatOperations = [];
+    let currentIndex = 0;
+    let currentInput = '';
+    let isLockedForTransition = false;
+    let totalCorrect = 0;
+
+    let timerInterval = null;
+    let startTime = null;
+    let elapsedSeconds = 0;
+    let isTimerRunning = false;
+    let isGameFinished = false;
+    let currentCSVContent = "Nombre,Aciertos,Tiempo_Segundos,Tiempo_Formato,Fecha\n";
+
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playGDSound(type) {
+        initAudio();
+        const now = audioCtx.currentTime;
+
+        if (type === 'start') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'click') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, now);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        } else if (type === 'orb') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(880, now + 0.05);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        } else if (type === 'crash') {
+            const bufferSize = audioCtx.sampleRate * 0.28;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(950, now);
+            filter.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+
+            const noiseGain = audioCtx.createGain();
+            noiseGain.gain.setValueAtTime(0.35, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+
+            noise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(audioCtx.destination);
+            noise.start(now);
+
+            const osc = audioCtx.createOscillator();
+            const oscGain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(35, now + 0.25);
+            oscGain.gain.setValueAtTime(0.3, now);
+            oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+            osc.connect(oscGain);
+            oscGain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'levelComplete') {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                gain.gain.setValueAtTime(0.18, now + idx * 0.09);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.09);
+                osc.stop(now + idx * 0.09 + 0.25);
+            });
+        }
+    }
+
+    function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateOperationsList() {
+        const jsonStructure = {
+            secciones: [
+                { titulo: '⚡ STAGE 1: SUMA', simbolo: '+', ops: [] },
+                { titulo: '🔥 STAGE 2: RESTA', simbolo: '-', ops: [] },
+                { titulo: '🚀 STAGE 3: MULTIPLICACIÓN', simbolo: '×', ops: [] },
+                { titulo: '💎 STAGE 4: DIVISIÓN', simbolo: '÷', ops: [] }
+            ]
+        };
+
+        for (let i = 0; i < 10; i++) {
+            const a = randInt(1, 9), b = randInt(1, 9);
+            jsonStructure.secciones[0].ops.push({ a, b, respuesta: a + b });
+        }
+        for (let i = 0; i < 10; i++) {
+            const a = randInt(1, 9), b = randInt(1, a);
+            jsonStructure.secciones[1].ops.push({ a, b, respuesta: a - b });
+        }
+        for (let i = 0; i < 10; i++) {
+            const a = randInt(1, 9), b = randInt(1, 9);
+            jsonStructure.secciones[2].ops.push({ a, b, respuesta: a * b });
+        }
+        for (let i = 0; i < 10; i++) {
+            const divisor = randInt(1, 9);
+            const cociente = randInt(1, Math.floor(9 / divisor));
+            const dividendo = divisor * cociente;
+            jsonStructure.secciones[3].ops.push({ a: dividendo, b: divisor, respuesta: cociente });
+        }
+
+        const list = [];
+        jsonStructure.secciones.forEach(sec => {
+            sec.ops.forEach(op => {
+                list.push({
+                    stage: sec.titulo,
+                    simbolo: sec.simbolo,
+                    a: op.a,
+                    b: op.b,
+                    respuesta: op.respuesta
+                });
+            });
         });
+        return list;
+    }
 
-        // Manejo de errores por si el usuario deniega la cámara
-        sceneEl.addEventListener("arError", (event) => {
-            console.error("Error de inicialización de AR: ", event);
-            const overlayText = document.querySelector('#loading-overlay div:last-child');
-            if (overlayText) {
-                overlayText.innerHTML = "⚠️ Por favor, permite el acceso a la cámara y recarga la página.";
+    function renderCurrentOperation() {
+        if (currentIndex >= flatOperations.length) return;
+
+        const op = flatOperations[currentIndex];
+        const card = document.getElementById('singleCard');
+        card.classList.remove('correct', 'incorrect');
+        document.getElementById('errorPill').textContent = 'ERROR';
+
+        currentInput = '';
+        isLockedForTransition = false;
+
+        document.getElementById('stageLabel').textContent = op.stage;
+        document.getElementById('opCounter').textContent = `${currentIndex + 1} / ${flatOperations.length}`;
+        document.getElementById('equationText').textContent = `${op.a} ${op.simbolo} ${op.b} = ?`;
+        document.getElementById('answerDisplay').textContent = '_';
+        document.getElementById('progressFill').style.width = `${(currentIndex / flatOperations.length) * 100}%`;
+    }
+
+    function ensureTimerStarted() {
+        if (!isTimerRunning && !isGameFinished) {
+            isTimerRunning = true;
+            playGDSound('start');
+            startTime = performance.now();
+            timerInterval = setInterval(updateTimer, 100);
+        }
+    }
+
+    function pressDigit(digit) {
+        if (isLockedForTransition || isGameFinished) return;
+        ensureTimerStarted();
+
+        if (currentInput.length >= 2) return;
+        currentInput += digit;
+        playGDSound('click');
+        document.getElementById('answerDisplay').textContent = currentInput;
+
+        const expectedLen = String(flatOperations[currentIndex].respuesta).length;
+        if (currentInput.length === expectedLen) {
+            submitCurrentAnswer();
+        }
+    }
+
+    function clearDigit() {
+        if (isLockedForTransition || isGameFinished) return;
+        currentInput = currentInput.slice(0, -1);
+        playGDSound('click');
+        document.getElementById('answerDisplay').textContent = currentInput || '_';
+    }
+
+    function submitCurrentAnswer() {
+        if (isLockedForTransition || isGameFinished || currentInput === '') return;
+
+        isLockedForTransition = true;
+        const op = flatOperations[currentIndex];
+        const userNum = parseInt(currentInput, 10);
+        const card = document.getElementById('singleCard');
+
+        if (userNum === op.respuesta) {
+            totalCorrect++;
+            document.getElementById('liveScore').textContent = `ACIERTOS: ${totalCorrect}`;
+            card.classList.add('correct');
+            playGDSound('orb');
+            setTimeout(advanceToNext, 350);
+        } else {
+            card.classList.add('incorrect');
+            document.getElementById('errorPill').textContent = `ERROR (ERA ${op.respuesta})`;
+            playGDSound('crash');
+            setTimeout(advanceToNext, 900);
+        }
+    }
+
+    function advanceToNext() {
+        currentIndex++;
+        if (currentIndex < flatOperations.length) {
+            renderCurrentOperation();
+        } else {
+            finishGame();
+        }
+    }
+
+    function formatTime(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const secs = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
+        const tenths = Math.floor((totalSeconds * 10) % 10);
+        return `${mins}:${secs}.${tenths}`;
+    }
+
+    function updateTimer() {
+        elapsedSeconds = (performance.now() - startTime) / 1000;
+        document.getElementById('timerDisplay').textContent = formatTime(elapsedSeconds);
+    }
+
+    function finishGame() {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        isGameFinished = true;
+        isLockedForTransition = true;
+
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('equationText').textContent = '¡FIN DEL NIVEL!';
+        document.getElementById('answerDisplay').textContent = `${totalCorrect} / 40`;
+        playGDSound('levelComplete');
+
+        const formatted = formatTime(elapsedSeconds);
+        document.getElementById('finalScoreText').textContent = `🏆 LEVEL COMPLETE! ${totalCorrect} / 40`;
+        document.getElementById('finalTimeText').textContent = `⏱️ TIEMPO FINAL: ${formatted}`;
+
+        const summary = document.getElementById('scoreSummary');
+        summary.classList.add('active');
+        summary.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function initGame() {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        isGameFinished = false;
+        isLockedForTransition = false;
+        elapsedSeconds = 0;
+        currentIndex = 0;
+        totalCorrect = 0;
+        currentInput = '';
+
+        document.getElementById('timerDisplay').textContent = '00:00.0';
+        document.getElementById('liveScore').textContent = 'ACIERTOS: 0';
+        document.getElementById('scoreSummary').classList.remove('active');
+        document.getElementById('saveStatus').textContent = '';
+
+        flatOperations = generateOperationsList();
+        renderCurrentOperation();
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (document.activeElement.tagName === 'INPUT') return;
+        if (e.key >= '0' && e.key <= '9') pressDigit(e.key);
+        else if (e.key === 'Backspace') clearDigit();
+        else if (e.key === 'Enter') submitCurrentAnswer();
+    });
+
+    async function loadResultsFromGitHub() {
+        const tbody = document.getElementById('leaderboardBody');
+        try {
+            const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${CSV_FILE_PATH}`;
+            const response = await fetch(apiUrl, { cache: 'no-store' });
+
+            if (!response.ok) {
+                if (response.status === 404) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Sin récords aún en Resultados.csv.</td></tr>';
+                    return;
+                }
+                throw new Error('Error de conexión');
             }
-        });
-    </script>
+
+            const fileData = await response.json();
+            const decodedCSV = decodeURIComponent(escape(atob(fileData.content)));
+            currentCSVContent = decodedCSV;
+            renderLeaderboard(decodedCSV);
+        } catch (error) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#ff1e42;">No se pudo cargar Resultados.csv</td></tr>`;
+        }
+    }
+
+    function renderLeaderboard(csvText) {
+        const tbody = document.getElementById('leaderboardBody');
+        const lines = csvText.trim().split('\n');
+
+        if (lines.length <= 1) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Sin registros todavía.</td></tr>';
+            return;
+        }
+
+        const records = [];
+        for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',');
+            if (cols.length >= 5) {
+                records.push({
+                    nombre: cols[0],
+                    aciertos: parseInt(cols[1], 10) || 0,
+                    segundos: parseFloat(cols[2]) || 9999,
+                    tiempoFmt: cols[3],
+                    fecha: cols[4]
+                });
+            }
+        }
+
+        // Ordenar estrictamente por menor tiempo para que quien mejore el tiempo suba arriba
+        records.sort((a, b) => a.segundos - b.segundos);
+
+        tbody.innerHTML = records.map((r, index) => `
+            <tr>
+                <td style="color:var(--gd-yellow); font-weight:700;">#${index + 1}</td>
+                <td style="font-weight:700;">${r.nombre}</td>
+                <td style="color:var(--gd-cyan); font-weight:700;">${r.tiempoFmt}</td>
+                <td style="color:var(--gd-green); font-weight:700;">${r.aciertos}/40</td>
+                <td style="font-size:0.8rem; color:#94a3b8;">${r.fecha}</td>
+            </tr>
+        `).join('');
+    }
+
+    async function saveResultToGitHub() {
+        const nameInput = document.getElementById('playerName').value.trim().replace(/,/g, '');
+        const statusEl = document.getElementById('saveStatus');
+        const token = localStorage.getItem('gh_token_divalz');
+
+        if (!nameInput) {
+            statusEl.style.color = 'var(--gd-red)';
+            statusEl.textContent = '⚠️ Escribe tu nombre primero.';
+            return;
+        }
+
+        const nowStr = new Date().toLocaleDateString('es-VE');
+        const payloadRow = {
+            nombre: nameInput,
+            aciertos: totalCorrect,
+            tiempo_segundos: parseFloat(elapsedSeconds.toFixed(1)),
+            tiempo_formato: formatTime(elapsedSeconds),
+            fecha: nowStr
+        };
+
+        const btnSave = document.getElementById('btnSaveGithub');
+        btnSave.disabled = true;
+
+        try {
+            if (SAVE_ENDPOINT_URL) {
+                statusEl.style.color = 'var(--gd-cyan)';
+                statusEl.textContent = '⏳ Guardando en la tabla...';
+                const res = await fetch(SAVE_ENDPOINT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payloadRow)
+                });
+                if (!res.ok) throw new Error('Error en el servidor de guardado');
+                playGDSound('orb');
+                statusEl.style.color = 'var(--gd-green)';
+                statusEl.textContent = '✅ ¡Tiempo guardado en Resultados.csv!';
+                await loadResultsFromGitHub();
+                return;
+            }
+
+            if (!token) {
+                statusEl.style.color = 'var(--gd-yellow)';
+                statusEl.textContent = '⚠️ Para que cualquiera guarde sin token, conecta SAVE_ENDPOINT_URL. También puedes descargar tu CSV.';
+                return;
+            }
+
+            statusEl.style.color = 'var(--gd-cyan)';
+            statusEl.textContent = '⏳ Guardando en GitHub...';
+
+            const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${CSV_FILE_PATH}`;
+            let sha = null;
+            let existingText = "Nombre,Aciertos,Tiempo_Segundos,Tiempo_Formato,Fecha\n";
+
+            const getRes = await fetch(apiUrl, {
+                headers: { 'Authorization': `token ${token}` },
+                cache: 'no-store'
+            });
+
+            if (getRes.ok) {
+                const fileJson = await getRes.json();
+                sha = fileJson.sha;
+                existingText = decodeURIComponent(escape(atob(fileJson.content)));
+                if (!existingText.endsWith('\n')) existingText += '\n';
+            }
+
+            const newRow = `${payloadRow.nombre},${payloadRow.aciertos},${payloadRow.tiempo_segundos},${payloadRow.tiempo_formato},${payloadRow.fecha}\n`;
+            const updatedCSV = existingText + newRow;
+            const encodedContent = btoa(unescape(encodeURIComponent(updatedCSV)));
+
+            const putBody = {
+                message: `GD Math Dash: ${payloadRow.nombre} (${payloadRow.tiempo_formato})`,
+                content: encodedContent
+            };
+            if (sha) putBody.sha = sha;
+
+            const putRes = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(putBody)
+            });
+
+            if (!putRes.ok) {
+                const errData = await putRes.json();
+                throw new Error(errData.message || 'Error al guardar');
+            }
+
+            playGDSound('orb');
+            statusEl.style.color = 'var(--gd-green)';
+            statusEl.textContent = '✅ ¡Récord guardado en Resultados.csv!';
+            currentCSVContent = updatedCSV;
+            renderLeaderboard(updatedCSV);
+
+        } catch (err) {
+            playGDSound('crash');
+            statusEl.style.color = 'var(--gd-red)';
+            statusEl.textContent = `❌ Error: ${err.message}`;
+        } finally {
+            btnSave.disabled = false;
+        }
+    }
+
+    function downloadCSVFallback() {
+        const nameInput = document.getElementById('playerName').value.trim().replace(/,/g, '') || 'Player1';
+        const nowStr = new Date().toLocaleDateString('es-VE');
+        let text = currentCSVContent;
+        if (!text.endsWith('\n')) text += '\n';
+        text += `${nameInput},${totalCorrect},${elapsedSeconds.toFixed(1)},${formatTime(elapsedSeconds)},${nowStr}\n`;
+
+        const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'Resultados.csv';
+        link.click();
+    }
+
+    function openTokenModal() {
+        document.getElementById('githubTokenInput').value = localStorage.getItem('gh_token_divalz') || '';
+        document.getElementById('tokenModal').classList.add('active');
+    }
+
+    function closeTokenModal() {
+        document.getElementById('tokenModal').classList.remove('active');
+    }
+
+    function saveToken() {
+        const val = document.getElementById('githubTokenInput').value.trim();
+        if (val) localStorage.setItem('gh_token_divalz', val);
+        else localStorage.removeItem('gh_token_divalz');
+        closeTokenModal();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        initGame();
+        loadResultsFromGitHub();
+    });
+</script>
 </body>
 </html>
